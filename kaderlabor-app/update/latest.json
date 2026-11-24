@@ -1,8 +1,8 @@
 {
-  "version": "1.9.9",
+  "version": "1.10.0",
   "minLauncher": "1",
-  "released": "2026-11-18T15:17:24.729Z",
-  "notes": "Kader wird beim Abgleich automatisch übernommen: Neuzugänge kommen dazu, verkaufte und verliehene Spieler fallen raus",
+  "released": "2026-11-24T12:36:47.339Z",
+  "notes": "Scouting: Option Nur Hauptposition scouten (z. B. keine LV als IV), auch im Schattenkader",
   "files": [
     {
       "path": "app/claude-shim.js",
@@ -21,8 +21,8 @@
     },
     {
       "path": "app/index.html",
-      "sha256": "a866af46d773f65ffd477d517a7d246a22d473d9c84fcbf76c2a9310a896f7f1",
-      "size": 573778
+      "sha256": "3325a7fcb6f5de123faa416d21f7498dd3f83726d74526fcc5b1778af156996c",
+      "size": 575212
     },
     {
       "path": "app/settings.html",
@@ -56,8 +56,8 @@
     },
     {
       "path": "version.json",
-      "sha256": "4a6313d8d01725fc002cac47eb695685f5ad54d7517e9debb36c321ca06399c6",
-      "size": 23
+      "sha256": "82dbc88b62554b7445edf27d73db31d39b928b6652976e481dbf32384c724d3e",
+      "size": 24
     }
   ]
 }

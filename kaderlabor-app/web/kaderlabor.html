@@ -1002,6 +1002,8 @@ body.prof-open{overflow:hidden}
 
 .prof-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:640px){.prof-grid.four{grid-template-columns:1fr}}
+
+.mainchk{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;align-self:end;min-height:44px}
 /* Gewichte: nur 400 und 500 */
 b,strong,label,select,legend,summary,.points li b,.tkcard b,.pd-name,.pc-nm,.bc-nm,.tcard b,.qdb-list b,.banner strong{font-weight:500}
 h1,h2,h3,h4{font-weight:400}
@@ -1425,6 +1427,7 @@ Tim Muster;ST/HS;29;81;81;R"></textarea>
             <option value="none">Keine (nur Tabellenlage)</option>
           </select>
         </label>
+        <label for="tf-main" class="chk mainchk"><input id="tf-main" type="checkbox" checked> Nur Hauptposition scouten</label>
         <label for="tf-dna">DNA-Schwelle
           <input id="tf-dna" type="number" min="0" max="100" step="5" value="70" inputmode="numeric">
         </label>
@@ -1443,7 +1446,6 @@ Tim Muster;ST/HS;29;81;81;R"></textarea>
           <label for="tf-ccon">Vertrag endet spätestens<input id="tf-ccon" type="number" min="2025" max="2040" placeholder="z. B. 2029" inputmode="numeric"></label>
           <label for="tf-cnat">Herkunft<select id="tf-cnat"><option value="">Alle</option><option value="home">Nur Heimatland</option><option value="lang">Heimatland + gleiche Sprache</option><option value="eu">Europa</option></select></label>
           <label for="tf-cfoot">Starker Fuß<select id="tf-cfoot"><option value="">Egal</option><option value="L">Links</option><option value="R">Rechts</option></select></label>
-          <label for="tf-cprim" class="chk"><input id="tf-cprim" type="checkbox"> Nur A-Position</label>
         </div>
         <div class="eyebrow" style="margin-top:12px">Mindestwerte</div>
         <div class="tfilters crit-grid">
@@ -1950,7 +1952,7 @@ try {
       useDyn: saved.useDyn !== false, roles: saved.roles && typeof saved.roles === "object" ? saved.roles : {}, style: saved.style || "auto",
       shadow: saved.shadow && typeof saved.shadow === "object" ? saved.shadow : null, notes: String(saved.notes || ""),
       budget: saved.budget && typeof saved.budget === "object" ? saved.budget : null, budgetV: saved.budgetV || 0,
-      targets: Array.isArray(saved.targets) ? saved.targets : [], fcSquadAuto: saved.fcSquadAuto !== false};
+      targets: Array.isArray(saved.targets) ? saved.targets : [], fcSquadAuto: saved.fcSquadAuto !== false, mainOnly: saved.mainOnly !== false};
   }
 } catch(e){}
 var lastLocalState = null;
@@ -3164,6 +3166,11 @@ function posMatch(e, pos){
   if (ROLE[e.pos] === ROLE[pos]) return {f: .82, t: "R"};
   return {f: .7, t: "X"};
 }
+
+/* Hauptposition: Spieler nur auf seiner eigenen Position (A-Position) scouten. Gleichwertig: LM/LF, RM/RF, ST/HS. */
+const MAIN_SAME = {LM: "LW", LW: "LM", RM: "RW", RW: "RM", ST: "CF", CF: "ST"};
+const sameMain = (a, b) => a === b || MAIN_SAME[a] === b;
+const mainOnly = () => { const el = document.getElementById("tf-main"); return el ? el.checked : true; };
 let calcRes = [];
 function runCalc(){
   const st = $("#calc-status"), out = $("#calc-results");
@@ -3191,15 +3198,19 @@ function runCalc(){
     if (/^Spieler \d+$/.test(e.name) || /women|frauen|wsl|femenina|féminine/i.test(e.league || "")) continue;
     if (league && !(String(e.league) + " " + String(e.club)).toLowerCase().includes(league)) continue;
     if (posSel !== "auto" && fitAt(e, posSel) < e.ovr - 3) continue;
+    if (mainOnly() && posSel !== "auto" && !sameMain(e.pos, posSel)) continue;
     const tp = transferPrice(e, ctx), est = tp.est, price = tp.price;
     if (price > B) continue;
     if (focus === "free" && price > 0 && !(e.contract && e.contract <= seasonEnd())) continue;
     if (e.age < minAge) continue;
     if (critOn && !critMatch(e, crit, ctx.home, posSel)) continue;
     if (fitAt(e, e.pos) < ov - 14) continue;
+    // Nur Hauptposition: Vergleich nur mit Startelf-Plätzen seiner eigenen Position
+    const mainSlot = mainOnly() && posSel === "auto" ? last.xi.filter(x => sameMain(e.pos, x.pos)).sort((a, b) => a.fit - b.fit)[0] : null;
+    if (mainOnly() && posSel === "auto" && !mainSlot) continue;
     const q = posSel !== "auto"
       ? (s => ({d: fitAt(e, posSel) - (s && s.p ? s.fit : 40), pos: posSel}))(last.xi.filter(x => x.pos === posSel).sort((a, b) => a.fit - b.fit)[0])
-      : quickImpact(e);
+      : mainSlot ? {d: fitAt(e, mainSlot.pos) - (mainSlot.p ? mainSlot.fit : 40), pos: mainSlot.pos} : quickImpact(e);
     const pcf = clubFit(e, ctx, q.pos || e.pos, true), pf = pcf.feas;
     const dna = dnaOf(e, ctx, q.pos || e.pos, {nat: pcf.nat, age: pcf.a, feas: pf, wage: pcf.w, price, B}).dna;
     const pre = (dna / 4 + (.4 + .6 * pf) * Math.max(q.d, 0) * 2 * (W.now + W.need) * 3 + (projOvr(e) - ov) * W.future * 3 - price / B * W.value * 12 + (needPos.includes(q.pos) ? 4 * W.need * 5 : 0)) * (posSel !== "auto" ? posMatch(e, posSel).f : posMatch(e, q.pos).f);
@@ -3236,7 +3247,7 @@ function runCalc(){
       // Nürnberger Weg: junge Transfers; ältere Spieler nur als Ausnahme
       * (focus !== "exp" && focus !== "a" && ctx.phil && ctx.phil.ageCap && e.age > ctx.phil.ageCap ? Math.max(.6, 1 - (e.age - ctx.phil.ageCap) * .07) : 1);
     return {e, im, s, dn, pm, pmPos: slotPos || (posSel !== "auto" ? posSel : e.pos), phil: ctx.phil, philKey: ctx.philKey, pass: dn.dna >= TH, total, proj, est: x.est, price: x.price, basis: x.basis, slotPos, wageRef, clubNotes: cf.notes};
-  }).sort((a, b) => (b.pass - a.pass) || b.total - a.total).slice(0, 10);
+  }).filter(r => !mainOnly() || !r.slotPos || sameMain(r.e.pos, r.slotPos)).sort((a, b) => (b.pass - a.pass) || b.total - a.total).slice(0, 10);
   st.className = "status";
   st.textContent = `Markt gescannt${critOn ? " mit deinem Transferziel (" + critCount(crit) + " Kriterien)" : ""}: ${pool.length.toLocaleString("de-DE")} Spieler im Budget · ${passN.toLocaleString("de-DE")} mit Vereins-DNA ab ${TH} · 60 Kandidaten im Kader simuliert (${Math.round(performance.now() - t0)} ms)`;
   const pr = CLUB_PROFILE[ctx.profile];
@@ -4204,7 +4215,7 @@ function applyStored(st, dbArr){
       useDyn: st.useDyn !== false, roles: st.roles && typeof st.roles === "object" ? st.roles : {}, style: st.style || "auto",
       shadow: st.shadow && typeof st.shadow === "object" ? st.shadow : null, notes: String(st.notes || ""),
       budget: st.budget && typeof st.budget === "object" ? st.budget : null, budgetV: st.budgetV || 0,
-      targets: Array.isArray(st.targets) ? st.targets : [], fcSquadAuto: st.fcSquadAuto !== false};
+      targets: Array.isArray(st.targets) ? st.targets : [], fcSquadAuto: st.fcSquadAuto !== false, mainOnly: st.mainOnly !== false};
     // falls der Spielstand schon eingelesen wurde: Kader nicht von einem älteren gespeicherten Stand überschreiben lassen
     try { if (lastFcSquad && state.fcSquadAuto !== false) squadSync(lastFcSquad); const fq = document.getElementById("fc-squad"); if (fq) fq.checked = state.fcSquadAuto !== false; } catch(e){}
     try { renderTargets(); } catch(e){}
@@ -4598,7 +4609,7 @@ function shSuggest(pos, q){
     const slIds = new Set(SL.map(x => x.id));
     const own = new Set(state.players.map(p => p.name.toLowerCase()));
     const B = parseFloat($("#tf-budget").value) || DEF_BUDGET;
-    let pool = DB.filter(e => !own.has(e.name.toLowerCase()) && !/^Spieler \d+$/.test(e.name) && (ql ? e.name.toLowerCase().includes(ql) : (slIds.has(e.id) || (e.age + off <= 30 && fitAt(e, pos) >= e.ovr - 3))));
+    let pool = DB.filter(e => !own.has(e.name.toLowerCase()) && !/^Spieler \d+$/.test(e.name) && (ql ? e.name.toLowerCase().includes(ql) : ((slIds.has(e.id) || (e.age + off <= 30 && fitAt(e, pos) >= e.ovr - 3)) && (!mainOnly() || sameMain(e.pos, pos)))));
     if (!ql) pool = pool.map(e => ({e, f: shProj(e, pos, off).fit - transferPrice(e, null).price / Math.max(B, 1) * 6 + (slIds.has(e.id) ? 4 : 0)})).sort((a, b) => b.f - a.f).slice(0, 8).map(x => x.e);
     pool.slice(0, ql ? 12 : 8).forEach(e => add(slIds.has(e.id) ? "sl" : "db", e));
   }
@@ -4645,7 +4656,7 @@ function shAuto(){
     if (f >= target + 2 || typeof DB === "undefined") return;
     let best = null;
     for (const e of DB){
-      if (ownNames.has(e.name.toLowerCase()) || takenExt.has(e.id) || e.age + off > 29 || /^Spieler \d+$/.test(e.name) || fitAt(e, pos) < e.ovr - 3) continue;
+      if (ownNames.has(e.name.toLowerCase()) || takenExt.has(e.id) || e.age + off > 29 || /^Spieler \d+$/.test(e.name) || fitAt(e, pos) < e.ovr - 3 || (mainOnly() && !sameMain(e.pos, pos))) continue;
       const pr = transferPrice(e, null).price; if (spent + pr > B) continue;
       const pf = shProj(e, pos, off).fit; if (pf < Math.max(f + 2, target - 1)) continue;
       const sc = pf - pr / Math.max(B, 1) * 6 + (slIds.has(e.id) ? 4 : 0) + nationFit(e.nat, homeNation("")).n * 3;
@@ -4893,9 +4904,9 @@ const critNum = id => { const v = parseFloat($(id).value); return Number.isFinit
 function readCrit(){
   const st = {}; CRIT_STATS.forEach(k => { const v = critNum("#tf-c-" + k); if (v != null) st[k] = v; });
   return {ovr: critNum("#tf-cmin"), pot: critNum("#tf-cpot"), ageMin: critNum("#tf-cagemin"), wage: critNum("#tf-cwage"), contract: critNum("#tf-ccon"),
-    nat: $("#tf-cnat").value, foot: $("#tf-cfoot").value, prim: $("#tf-cprim").checked, stats: st};
+    nat: $("#tf-cnat").value, foot: $("#tf-cfoot").value, prim: false, main: $("#tf-main").checked, stats: st};
 }
-function critCount(c){ return ["ovr","pot","ageMin","wage","contract"].filter(k => c[k] != null).length + (c.nat ? 1 : 0) + (c.foot ? 1 : 0) + (c.prim ? 1 : 0) + Object.keys(c.stats || {}).length; }
+function critCount(c){ return ["ovr","pot","ageMin","wage","contract"].filter(k => c[k] != null).length + (c.nat ? 1 : 0) + (c.foot ? 1 : 0) + Object.keys(c.stats || {}).length; }
 function critMatch(e, c, home, posSel){
   if (c.ovr != null && e.ovr < c.ovr) return false;
   if (c.pot != null && e.pot < c.pot) return false;
@@ -4903,7 +4914,7 @@ function critMatch(e, c, home, posSel){
   if (c.wage != null && e.wage && e.wage > c.wage * 1000) return false;
   if (c.contract != null && e.contract && e.contract > c.contract) return false;
   if (c.foot && e.foot !== c.foot) return false;
-  if (c.prim && posSel && posSel !== "auto" && e.pos !== posSel) return false;
+  if (c.prim && posSel && posSel !== "auto" && !sameMain(e.pos, posSel)) return false;
   if (c.nat){ const n = nationFit(e.nat, home).n; if (c.nat === "home" ? n < 1 : c.nat === "lang" ? n < .9 : n < .65) return false; }
   for (const [k, v] of Object.entries(c.stats || {})) if ((e[k] ?? 0) < v) return false;
   return true;
@@ -4912,7 +4923,7 @@ function critLabel(){ const n = critCount(readCrit()); $("#crit-n").textContent 
 function writeCrit(t){
   const c = t.crit || {};
   $("#tf-cmin").value = c.ovr ?? ""; $("#tf-cpot").value = c.pot ?? ""; $("#tf-cagemin").value = c.ageMin ?? ""; $("#tf-cwage").value = c.wage ?? ""; $("#tf-ccon").value = c.contract ?? "";
-  $("#tf-cnat").value = c.nat || ""; $("#tf-cfoot").value = c.foot || ""; $("#tf-cprim").checked = !!c.prim;
+  $("#tf-cnat").value = c.nat || ""; $("#tf-cfoot").value = c.foot || ""; $("#tf-main").checked = c.main != null ? !!c.main : (c.prim ? true : state.mainOnly !== false);
   CRIT_STATS.forEach(k => { $("#tf-c-" + k).value = (c.stats || {})[k] ?? ""; });
   if (t.pos) $("#tf-pos").value = t.pos; if (t.age) $("#tf-age").value = t.age; if (t.focus) $("#tf-focus").value = t.focus;
   critLabel();
@@ -4938,6 +4949,9 @@ $("#tgt-saved").addEventListener("click", e => {
   writeCrit(t); $("#tf-crit").open = true; runCalc();
 });
 renderTargets(); critLabel();
+
+$("#tf-main").checked = state.mainOnly !== false;
+$("#tf-main").addEventListener("change", e => { state.mainOnly = e.target.checked; save(); if (calcRes.length) runCalc(); });
 
 $("#use-dyn").checked = state.useDyn !== false;
 showView(location.hash.slice(1) || "aufstellung", false);
