@@ -149,7 +149,6 @@ function readSave(file, names, opts = {}) {
   const leaguesT = pick(t => t.has("HEQX") && t.has("aQrQ"));
   const ltl = pick(t => t.has("aQrQ") && t.has("mCXg") && t.has("PSlV"));
   const tpl = pick(t => t.has("ykFq") && t.has("mCXg") && t.has("JMld"));
-  const dateT = pick(t => t.has("GHrs"));
   // dein Verein im Karrieremodus: einzeilige Karriere-Tabelle mit der Vereins-ID (z. B. „1. FC NÜRNBERG Stand.“)
   const userT = tables.filter(t => t.nvalid === 1 && t.has("mCXg") && t.fields.length > 50).sort((a, b) => b.fields.length - a.fields.length)[0];
   const userTeamId = userT ? userT.get(0, "mCXg") : null;
@@ -165,12 +164,20 @@ function readSave(file, names, opts = {}) {
   }
   if (tpl) for (let i = 0; i < tpl.nvalid; i++) { const pid = tpl.get(i, "ykFq") - 1; if (!links.has(pid)) links.set(pid, []); links.get(pid).push(tpl.get(i, "mCXg")); }
 
-  // Spieldatum (Karriere) für das Alter, sonst Datum der Datei
-  let ref = fs.statSync(file).mtime;
-  if (dateT && dateT.nvalid) {
-    const v = dateT.get(0, "GHrs");
-    if (v > 19000101 && v < 21000101) ref = new Date(Math.floor(v / 10000), Math.floor(v / 100) % 100 - 1, v % 100);
+  // Spieldatum (Karriere) für das Alter:
+  // 1) späteste Datumsangabe aus den Kalender-/Ereignistabellen (GHrs, JJJJMMTT)
+  // 2) Untergrenze: letzter Vereinswechsel eines Spielers (playerjointeamdate) – kann nicht in der Zukunft liegen
+  // 3) nur wenn beides fehlt: Dateidatum
+  let ref = null, refSrc = "";
+  const cal = [];
+  for (const t of tables) if (t.has("GHrs")) for (let i = 0; i < t.nvalid; i++) { const v = t.get(i, "GHrs"); if (v > 19000101 && v < 21000101) cal.push(v); }
+  if (cal.length) { const v = Math.max(...cal); ref = new Date(Math.floor(v / 10000), Math.floor(v / 100) % 100 - 1, v % 100); refSrc = "Spielkalender"; }
+  if (players.has("vTpl")) {
+    let jm = 0; for (let i = 0; i < players.nvalid; i++) { const d = players.get(i, "vTpl"); if (d > jm && d < 200000) jm = d; }
+    if (jm) { const jd = new Date(Date.UTC(1582, 9, 14) + jm * 86400000), j = new Date(jd.getUTCFullYear(), jd.getUTCMonth(), jd.getUTCDate());
+      if (!ref || j > ref) { ref = j; refSrc = "letzter Vereinswechsel"; } }
   }
+  if (!ref) { ref = fs.statSync(file).mtime; refSrc = "Dateidatum"; }
   const epoch = Date.UTC(1582, 9, 14);
   const g = (i, col) => players.get(i, P[col][0]) + P[col][1];
   const nm = id => (id && ((names && names.get(id)) || extra.get(id))) || null;
@@ -218,7 +225,7 @@ function readSave(file, names, opts = {}) {
   rows.forEach(r => { if (dup.get(r.name + "|" + r.club) > 1) r.name = `${r.name} (${r.pos}, ${r.age})`; });
   const named = rows.filter(r => !/^Spieler \d+$/.test(r.name)).length;
   const userClub = userTeamId != null ? (teams.get(userTeamId) || "") : "";
-  return { rows, meta: { userTeamId, userClub, file: path.basename(file), saved: fs.statSync(file).mtime.toISOString(), gameDate: ref.toISOString().slice(0, 10), players: rows.length, named } };
+  return { rows, meta: { userTeamId, userClub, file: path.basename(file), saved: fs.statSync(file).mtime.toISOString(), gameDate: `${ref.getFullYear()}-${String(ref.getMonth() + 1).padStart(2, "0")}-${String(ref.getDate()).padStart(2, "0")}`, gameDateSource: refSrc, players: rows.length, named } };
 }
 
 function loadNames(file) {

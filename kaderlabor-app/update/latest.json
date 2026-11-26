@@ -1,8 +1,8 @@
 {
-  "version": "1.10.0",
+  "version": "1.10.1",
   "minLauncher": "1",
-  "released": "2026-11-24T12:36:47.339Z",
-  "notes": "Scouting: Option Nur Hauptposition scouten (z. B. keine LV als IV), auch im Schattenkader",
+  "released": "2026-11-26T18:14:49.704Z",
+  "notes": "Spieldatum robuster bestimmt (Spielkalender, sonst letzter Vereinswechsel statt Dateidatum), kein Tagesversatz mehr durch Zeitzone",
   "files": [
     {
       "path": "app/claude-shim.js",
@@ -21,8 +21,8 @@
     },
     {
       "path": "app/index.html",
-      "sha256": "3325a7fcb6f5de123faa416d21f7498dd3f83726d74526fcc5b1778af156996c",
-      "size": 575212
+      "sha256": "b9a31f7b7ee2af5a14f5e2773418c5789d132bbcf6349a1483675c2290a75343",
+      "size": 575431
     },
     {
       "path": "app/settings.html",
@@ -31,13 +31,13 @@
     },
     {
       "path": "app-main.js",
-      "sha256": "061da9655467d397b00407ff4f5e46f07af09862dac86d15001563b5155e2ebc",
-      "size": 26271
+      "sha256": "7e09608888829157b75588954190994dd9beaf57b938e804f3b012ec8a10f21d",
+      "size": 26272
     },
     {
       "path": "fcsave.js",
-      "sha256": "f954e16a4fd914cc4d675c4a89340d3c8bccd403d534494170cd8a26f12f9ac9",
-      "size": 15778
+      "sha256": "40b3cd4441365e65cb03f30afca09a6a3cf98f64a8bb6d87c4027bbb575224e4",
+      "size": 16652
     },
     {
       "path": "preload.js",
@@ -56,7 +56,7 @@
     },
     {
       "path": "version.json",
-      "sha256": "82dbc88b62554b7445edf27d73db31d39b928b6652976e481dbf32384c724d3e",
+      "sha256": "ee22585c63fdfbca68950ff132a994c8e71fefc29d97ad10404094c707dc62e0",
       "size": 24
     }
   ]

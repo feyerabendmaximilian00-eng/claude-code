@@ -4446,7 +4446,7 @@ function applyFcData(payload){
   fcClubRows = myClub ? rows.filter(r => r.club === myClub) : null;
   saveDB(); lastLocalState = null; save(); renderAll();
   const fs = $("#fc-status"); fs.className = "status";
-  fs.textContent = `Abgeglichen: ${DB.length.toLocaleString("de-DE")} Spieler aus ${meta.file || "dem Spielstand"} (Spieldatum ${meta.gameDate ? new Date(meta.gameDate).toLocaleDateString("de-DE") : "?"}).`
+  fs.textContent = `Abgeglichen: ${DB.length.toLocaleString("de-DE")} Spieler aus ${meta.file || "dem Spielstand"} (Spieldatum ${meta.gameDate ? new Date(meta.gameDate + "T12:00:00").toLocaleDateString("de-DE") : "?"}${meta.gameDateSource ? ", aus " + (meta.gameDateSource === "Spielkalender" ? "dem Spielkalender" : meta.gameDateSource === "letzter Vereinswechsel" ? "dem letzten Vereinswechsel" : "dem Dateidatum") : ""}).`
     + (sync ? ` Kader von ${myClub}: ${state.players.length} Spieler` + (sync.added.length ? `, neu: ${sync.added.slice(0, 6).join(", ")}${sync.added.length > 6 ? " …" : ""}` : "") + (sync.removed.length ? `, abgegeben: ${sync.removed.slice(0, 6).join(", ")}${sync.removed.length > 6 ? " …" : ""}` : "") + "."
       : (updated ? ` ${updated} Spieler in deinem Kader aktualisiert${myClub ? " (" + myClub + ")" : ""}.` : "")
         + (missing.length ? ` Nicht gefunden: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? " …" : ""}.` : ""));
