@@ -1013,6 +1013,21 @@ body.prof-open{overflow:hidden}
 @media (max-width:640px){.prof-grid.four{grid-template-columns:1fr}}
 
 .mainchk{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;align-self:end;min-height:44px}
+
+/* PlayStyles */
+.psgrid{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.psg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.psg-h{width:96px;font-size:13px;color:var(--ink-3)}
+.pschip{border:1px solid var(--line-strong);background:transparent;color:var(--ink-2);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.pschip:hover{border-color:var(--ink-3);color:var(--ink)}
+.pschip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.pschip.plus{background:var(--accent);color:#fff;border-color:var(--accent)}
+.prof-ps{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.prof-ps span{font-size:13px;color:var(--ink-3)}
+.prof-ps div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.prof-ps i{font-style:normal;font-size:13px;border:1px solid var(--line-strong);border-radius:999px;padding:2px 9px}
+.prof-ps i.plus{background:var(--gold-soft);border-color:transparent;color:var(--gold)}
+@media (max-width:640px){.psg-h{width:100%}}
 /* Gewichte: nur 400 und 500 */
 b,strong,label,select,legend,summary,.points li b,.tkcard b,.pd-name,.pc-nm,.bc-nm,.tcard b,.qdb-list b,.banner strong{font-weight:500}
 h1,h2,h3,h4{font-weight:400}
@@ -1456,6 +1471,8 @@ Tim Muster;ST/HS;29;81;81;R"></textarea>
           <label for="tf-cnat">Herkunft<select id="tf-cnat"><option value="">Alle</option><option value="home">Nur Heimatland</option><option value="lang">Heimatland + gleiche Sprache</option><option value="eu">Europa</option></select></label>
           <label for="tf-cfoot">Starker Fuß<select id="tf-cfoot"><option value="">Egal</option><option value="L">Links</option><option value="R">Rechts</option></select></label>
         </div>
+        <div class="eyebrow" style="margin-top:12px">PlayStyles <span class="muted">(Klick: PlayStyle · zweiter Klick: nur PlayStyle+ · dritter Klick: aus)</span></div>
+        <div class="psgrid" id="tf-ps"></div>
         <div class="eyebrow" style="margin-top:12px">Mindestwerte</div>
         <div class="tfilters crit-grid">
           <label for="tf-c-pac">Tempo<input id="tf-c-pac" type="number" min="1" max="99" inputmode="numeric"></label>
@@ -1657,6 +1674,26 @@ const SUBS = {
   phy:[["jum","Sprungkraft",.05,["jumping"]],["sta","Ausdauer",.25,["stamina"]],["str","Stärke",.5,["strength","kraft"]],["agg","Aggressivität",.2,["aggression"]]]
 };
 const SUB_KEYS = Object.values(SUBS).flat().map(x => x[0]);
+/* PlayStyles: Bit im Feld ps (Feldspieler; psp = PlayStyle+) bzw. gkps (Torhüter). Zuordnung aus dem Spielstand abgeleitet. */
+const PLAYSTYLES = [
+  ["Schuss", [[0,"Finesse Shot"],[1,"Chip Shot"],[2,"Power Shot"],[3,"Dead Ball"],[4,"Precision Header"],[5,"Acrobatic"],[6,"Low Driven Shot"],[7,"Gamechanger"]]],
+  ["Passspiel", [[8,"Incisive Pass"],[9,"Pinged Pass"],[10,"Long Ball Pass"],[11,"Tiki Taka"],[12,"Whipped Pass"],[13,"Inventive"]]],
+  ["Defensive", [[14,"Jockey"],[15,"Block"],[16,"Intercept"],[17,"Anticipate"],[18,"Slide Tackle"],[19,"Aerial Fortress"]]],
+  ["Ballkontrolle", [[20,"Technical"],[21,"Rapid"],[22,"First Touch"],[23,"Trickster"],[24,"Press Proven"],[25,"Quick Step"]]],
+  ["Physis", [[26,"Relentless"],[27,"Long Throw"],[28,"Bruiser"],[29,"Enforcer"]]],
+  ["Torwart", [[0,"Far Throw","gk"],[1,"Footwork","gk"],[2,"Cross Claimer","gk"],[3,"Rush Out","gk"],[4,"Far Reach","gk"],[5,"Deflector","gk"]]]
+];
+const psKey = (bit, gk) => (gk ? "g" : "f") + bit;
+let psSel = {};   // gewählte PlayStyles im Scouting: key -> 1 (PlayStyle oder PlayStyle+) | 2 (nur PlayStyle+)
+const PS_NAME = Object.fromEntries(PLAYSTYLES.flatMap(([, l]) => l.map(([b, n, gk]) => [psKey(b, gk), n])));
+const hasBit = (v, b) => !!v && Math.floor(v / 2 ** b) % 2 === 1;
+// Liefert 0 = nein, 1 = PlayStyle, 2 = PlayStyle+
+function psLevel(p, key){ const gk = key[0] === "g", b = +key.slice(1);
+  if (gk) return hasBit(p.gkps, b) ? 1 : 0;
+  return hasBit(p.psp, b) ? 2 : hasBit(p.ps, b) ? 1 : 0; }
+function psList(p){ const out = [];
+  PLAYSTYLES.forEach(([, l]) => l.forEach(([b, n, gk]) => { const lv = psLevel(p, psKey(b, gk)); if (lv) out.push(n + (lv === 2 ? "+" : "")); }));
+  return out.sort((a, b) => (b.endsWith("+") - a.endsWith("+"))); }
 const GK_SUB = {div: "Hechtsprung", han: "Fangen", kic: "Abschlag", ref: "Reflexe", gpos: "Stellungsspiel"};
 const GK_KEYS = Object.keys(GK_SUB);
 const SUB_LABEL = Object.fromEntries([...Object.values(SUBS).flat().map(x => [x[0], x[1]]), ...Object.entries(GK_SUB)]);
@@ -1895,6 +1932,7 @@ function normalizePlayer(raw){
     contract: (c => c != null && c > 2000 && c < 2100 ? c : null)(toInt(raw.contract)), wage: (w => Number.isFinite(w) && w > 0 ? Math.round(w) : null)(Number(raw.wage)),
     release: (r => Number.isFinite(r) && r > 0 ? r : null)(Number(raw.release)),
     born: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.born || "")) ? String(raw.born) : null,
+    ps: Number.isFinite(+raw.ps) ? +raw.ps : null, psp: Number.isFinite(+raw.psp) ? +raw.psp : 0, gkps: Number.isFinite(+raw.gkps) ? +raw.gkps : 0,
     ageRef: /^\d{4}-\d{2}-\d{2}/.test(String(raw.ageRef || "")) ? String(raw.ageRef).slice(0, 10) : null, dyn: (() => { const d = toInt(raw.dyn); return d == null ? null : clamp(d, 30, 99); })()};
   const tpl = TPL[ROLE[pos]];
   p.sub = {};
@@ -3290,6 +3328,7 @@ function calcReasons(r){
   const k = [e.contract ? `Vertrag bis ${e.contract}` : "", e.wage ? `Gehalt ${fmtWage(e.wage)}${r.wageRef ? (e.wage > r.wageRef ? ", mehr als dein Topverdiener" : "") : ""}` : "", e.release && r.basis !== "Ausstiegsklausel" ? `Ausstiegsklausel ${fmtMio(e.release)}` : ""].filter(Boolean);
   if (k.length) out.push(k.join(" · "));
   (r.clubNotes || []).forEach(t => out.push(t));
+  const pl = psList(e); if (pl.length) out.push("PlayStyles: " + pl.join(", "));
   return out;
 }
 function renderCalc(){
@@ -4884,6 +4923,7 @@ function openProfile(src, id){
         <div class="prof-cluster">Typ: ${esc(types[0][0])} · ${DE[e.pos]}</div>
         ${dna ? `<div class="prof-dna"><span>Vereins-DNA</span><b class="num" style="background:${pctColor(dna.dna / 100)}">${Math.round(dna.dna)}</b></div>` : ""}
         <dl class="prof-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(String(v))}</dd>`).join("")}</dl>
+        ${(() => { const pl = psList(e); return pl.length ? `<div class="prof-ps"><span>PlayStyles</span><div>${pl.map(n => `<i class="${n.endsWith("+") ? "plus" : ""}">${esc(n)}</i>`).join("")}</div></div>` : ""; })()}
         <div class="row" style="gap:8px;margin-top:12px">${src !== "own" ? `<button type="button" class="btn sm" data-profsl="${esc(e.id)}">${slHas(e.id) ? "Auf der Shortlist" : "Auf die Shortlist"}</button>` : ""}</div>
       </aside>
       <section class="prof-main">
@@ -4913,9 +4953,9 @@ const critNum = id => { const v = parseFloat($(id).value); return Number.isFinit
 function readCrit(){
   const st = {}; CRIT_STATS.forEach(k => { const v = critNum("#tf-c-" + k); if (v != null) st[k] = v; });
   return {ovr: critNum("#tf-cmin"), pot: critNum("#tf-cpot"), ageMin: critNum("#tf-cagemin"), wage: critNum("#tf-cwage"), contract: critNum("#tf-ccon"),
-    nat: $("#tf-cnat").value, foot: $("#tf-cfoot").value, prim: false, main: $("#tf-main").checked, stats: st};
+    nat: $("#tf-cnat").value, foot: $("#tf-cfoot").value, prim: false, main: $("#tf-main").checked, stats: st, ps: {...psSel}};
 }
-function critCount(c){ return ["ovr","pot","ageMin","wage","contract"].filter(k => c[k] != null).length + (c.nat ? 1 : 0) + (c.foot ? 1 : 0) + Object.keys(c.stats || {}).length; }
+function critCount(c){ return ["ovr","pot","ageMin","wage","contract"].filter(k => c[k] != null).length + (c.nat ? 1 : 0) + (c.foot ? 1 : 0) + Object.keys(c.stats || {}).length + Object.keys(c.ps || {}).length; }
 function critMatch(e, c, home, posSel){
   if (c.ovr != null && e.ovr < c.ovr) return false;
   if (c.pot != null && e.pot < c.pot) return false;
@@ -4926,6 +4966,7 @@ function critMatch(e, c, home, posSel){
   if (c.prim && posSel && posSel !== "auto" && !sameMain(e.pos, posSel)) return false;
   if (c.nat){ const n = nationFit(e.nat, home).n; if (c.nat === "home" ? n < 1 : c.nat === "lang" ? n < .9 : n < .65) return false; }
   for (const [k, v] of Object.entries(c.stats || {})) if ((e[k] ?? 0) < v) return false;
+  for (const [k, lv] of Object.entries(c.ps || {})) if (psLevel(e, k) < lv) return false;
   return true;
 }
 function critLabel(){ const n = critCount(readCrit()); $("#crit-n").textContent = n ? `· ${n} Kriterien aktiv` : ""; }
@@ -4934,6 +4975,7 @@ function writeCrit(t){
   $("#tf-cmin").value = c.ovr ?? ""; $("#tf-cpot").value = c.pot ?? ""; $("#tf-cagemin").value = c.ageMin ?? ""; $("#tf-cwage").value = c.wage ?? ""; $("#tf-ccon").value = c.contract ?? "";
   $("#tf-cnat").value = c.nat || ""; $("#tf-cfoot").value = c.foot || ""; $("#tf-main").checked = c.main != null ? !!c.main : (c.prim ? true : state.mainOnly !== false);
   CRIT_STATS.forEach(k => { $("#tf-c-" + k).value = (c.stats || {})[k] ?? ""; });
+  psSel = {...(c.ps || {})}; try { renderPsPicker(); } catch(e){}
   if (t.pos) $("#tf-pos").value = t.pos; if (t.age) $("#tf-age").value = t.age; if (t.focus) $("#tf-focus").value = t.focus;
   critLabel();
 }
@@ -4961,6 +5003,15 @@ renderTargets(); critLabel();
 
 $("#tf-main").checked = state.mainOnly !== false;
 $("#tf-main").addEventListener("change", e => { state.mainOnly = e.target.checked; save(); if (calcRes.length) runCalc(); });
+
+/* ---------- PlayStyle-Filter ---------- */
+function renderPsPicker(){
+  $("#tf-ps").innerHTML = PLAYSTYLES.map(([g, l]) => `<div class="psg"><span class="psg-h">${g}</span>${l.map(([b, n, gk]) => { const k = psKey(b, gk), v = psSel[k] || 0;
+    return `<button type="button" class="pschip${v ? " on" : ""}${v === 2 ? " plus" : ""}" data-ps="${k}" aria-pressed="${!!v}">${esc(n)}${v === 2 ? "+" : ""}</button>`; }).join("")}</div>`).join("");
+}
+$("#tf-ps").addEventListener("click", e => { const b = e.target.closest("[data-ps]"); if (!b) return; const k = b.dataset.ps;
+  psSel[k] = ((psSel[k] || 0) + 1) % 3; if (!psSel[k]) delete psSel[k]; renderPsPicker(); critLabel(); });
+renderPsPicker();
 
 $("#use-dyn").checked = state.useDyn !== false;
 showView(location.hash.slice(1) || "aufstellung", false);

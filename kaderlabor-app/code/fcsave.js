@@ -22,6 +22,8 @@ const P = {
   // 1 = Spielerin (Frauenligen), geprüft an Putellas, Bonmatí, Schüller, Gwinn, Kerr, J. Wirtz
   gender: ["EveZ", 0],
   // Torwartwerte (nur bei Torhütern hoch), Zuordnung über Zusammenhänge mit Gesamtwert, Reaktion, Größe/Stärke ermittelt
+  // PlayStyles als Bitfelder (Feldspieler 30 Bits, PlayStyle+ gleicher Aufbau, Torwart-PlayStyles Bit 0–5)
+  playstyles: ["juxV", 0], playstylesplus: ["OjQY", 0], gkplaystyles: ["inAr", 0],
   gkdiving: ["eYFI", 1], gkhandling: ["xrSG", 1], gkkicking: ["kqda", 1], gkreflexes: ["yfhq", 1], gkpositioning: ["GBGj", 1],
 };
 const POS = {0:"TW",1:"IV",2:"RAV",3:"RV",4:"IV",5:"IV",6:"IV",7:"LV",8:"LAV",9:"ZDM",10:"ZDM",11:"ZDM",12:"RM",13:"ZM",14:"ZM",15:"ZM",16:"LM",
@@ -227,6 +229,7 @@ function readSave(file, names, opts = {}) {
       row[k] = Math.round(s / t);
     }
     for (const [k, col] of Object.entries(SUBS)) row.sub[k] = g(i, col);
+    if (players.has("juxV")) { row.ps = g(i, "playstyles"); row.psp = players.has("OjQY") ? g(i, "playstylesplus") : 0; row.gkps = players.has("inAr") ? g(i, "gkplaystyles") & 63 : 0; }
     if (players.has("eYFI")) { row.sub.div = g(i, "gkdiving"); row.sub.han = g(i, "gkhandling"); row.sub.kic = g(i, "gkkicking"); row.sub.ref = g(i, "gkreflexes"); row.sub.gpos = g(i, "gkpositioning"); }
     if (players.has("qvmK")) {
       const cy = g(i, "contractvaliduntil"), wage = g(i, "wage"), rc = g(i, "releaseclause");

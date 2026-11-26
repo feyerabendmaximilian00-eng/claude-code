@@ -1,8 +1,8 @@
 {
-  "version": "1.10.2",
+  "version": "1.10.3",
   "minLauncher": "1",
-  "released": "2026-11-26T18:19:32.834Z",
-  "notes": "Spieldatum auch ohne Spielkalender korrekt (Posteingang), Alter in späteren Saisons wieder richtig",
+  "released": "2026-11-26T18:48:22.451Z",
+  "notes": "Scouting: Filter nach PlayStyles und PlayStyles+; PlayStyles im Dossier und Spielerprofil",
   "files": [
     {
       "path": "app/claude-shim.js",
@@ -21,8 +21,8 @@
     },
     {
       "path": "app/index.html",
-      "sha256": "e18afb584dc83072ae93e02bd2934742de983cb1200a9e1f110dc60082f86760",
-      "size": 575451
+      "sha256": "ebce4f29e9a4fb9b93418d698011d5da82c0b51a27b643a0e10d61e07092007e",
+      "size": 579812
     },
     {
       "path": "app/settings.html",
@@ -31,13 +31,13 @@
     },
     {
       "path": "app-main.js",
-      "sha256": "3e7b0af7827997d886a547aa2941acef1ae998086c88b4936824481d45945fb6",
+      "sha256": "249632ddfba2e7e4b91020e65b35a5d93f6f5f5eec279ceddfcf701bc036af84",
       "size": 26272
     },
     {
       "path": "fcsave.js",
-      "sha256": "24e3c1bf2a43284119fa8965a11f87df7ff165ff1e2eb658f780df65d0a262ac",
-      "size": 17805
+      "sha256": "db176c146a117a20b0fe433530c13c0e83195446426b5ec7003902e42a0d4dc2",
+      "size": 18184
     },
     {
       "path": "preload.js",
@@ -56,7 +56,7 @@
     },
     {
       "path": "version.json",
-      "sha256": "59d349669f7cebc1dda9097702a1dfd0ff406581147d9929077dd060a7443904",
+      "sha256": "374e4573f08b3513a8ea4ac71b111b854966ccd8ef806adfa5520e793b306779",
       "size": 24
     }
   ]
