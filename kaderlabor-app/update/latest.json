@@ -1,8 +1,8 @@
 {
-  "version": "1.10.1",
+  "version": "1.10.2",
   "minLauncher": "1",
-  "released": "2026-11-26T18:14:49.704Z",
-  "notes": "Spieldatum robuster bestimmt (Spielkalender, sonst letzter Vereinswechsel statt Dateidatum), kein Tagesversatz mehr durch Zeitzone",
+  "released": "2026-11-26T18:19:32.834Z",
+  "notes": "Spieldatum auch ohne Spielkalender korrekt (Posteingang), Alter in späteren Saisons wieder richtig",
   "files": [
     {
       "path": "app/claude-shim.js",
@@ -21,8 +21,8 @@
     },
     {
       "path": "app/index.html",
-      "sha256": "b9a31f7b7ee2af5a14f5e2773418c5789d132bbcf6349a1483675c2290a75343",
-      "size": 575431
+      "sha256": "e18afb584dc83072ae93e02bd2934742de983cb1200a9e1f110dc60082f86760",
+      "size": 575451
     },
     {
       "path": "app/settings.html",
@@ -31,13 +31,13 @@
     },
     {
       "path": "app-main.js",
-      "sha256": "7e09608888829157b75588954190994dd9beaf57b938e804f3b012ec8a10f21d",
+      "sha256": "3e7b0af7827997d886a547aa2941acef1ae998086c88b4936824481d45945fb6",
       "size": 26272
     },
     {
       "path": "fcsave.js",
-      "sha256": "40b3cd4441365e65cb03f30afca09a6a3cf98f64a8bb6d87c4027bbb575224e4",
-      "size": 16652
+      "sha256": "24e3c1bf2a43284119fa8965a11f87df7ff165ff1e2eb658f780df65d0a262ac",
+      "size": 17805
     },
     {
       "path": "preload.js",
@@ -56,7 +56,7 @@
     },
     {
       "path": "version.json",
-      "sha256": "ee22585c63fdfbca68950ff132a994c8e71fefc29d97ad10404094c707dc62e0",
+      "sha256": "59d349669f7cebc1dda9097702a1dfd0ff406581147d9929077dd060a7443904",
       "size": 24
     }
   ]

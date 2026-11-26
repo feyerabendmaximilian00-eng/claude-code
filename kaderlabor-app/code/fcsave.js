@@ -135,6 +135,19 @@ function tablesOf(raw) {
   return { tables, bufs };
 }
 
+function emailDate(bufs) {
+  const ok = v => v >= 20000101 && v <= 21001231 && v % 100 >= 1 && v % 100 <= 31 && Math.floor(v / 100) % 100 >= 1 && Math.floor(v / 100) % 100 <= 12;
+  const toD = v => new Date(Math.floor(v / 10000), Math.floor(v / 100) % 100 - 1, v % 100);
+  const cnt = new Map(), key = Buffer.from("CM_Email");
+  for (const b of bufs.slice(1)) { let j = -1;
+    while ((j = b.indexOf(key, j + 1)) !== -1) for (let o = Math.max(0, j - 160); o < Math.min(b.length - 4, j + 160); o++) { const v = b.readUInt32LE(o); if (ok(v)) cnt.set(v, (cnt.get(v) || 0) + 1); } }
+  const vals = [...cnt.keys()].sort((a, b) => b - a);
+  for (const v of vals) { const d = toD(v); let n = 0;
+    for (const [w, c] of cnt) { const dd = (d - toD(w)) / 864e5; if (dd >= 0 && dd <= 7) n += c; }
+    if (n >= 15) return d; }
+  return null;
+}
+
 /* ---------- Spielstand → Datenbank-Zeilen für das Kaderlabor ---------- */
 function readSave(file, names, opts = {}) {
   const raw = fs.readFileSync(file);
@@ -177,6 +190,10 @@ function readSave(file, names, opts = {}) {
     if (jm) { const jd = new Date(Date.UTC(1582, 9, 14) + jm * 86400000), j = new Date(jd.getUTCFullYear(), jd.getUTCMonth(), jd.getUTCDate());
       if (!ref || j > ref) { ref = j; refSrc = "letzter Vereinswechsel"; } }
   }
+  // 3) E-Mails im Karrieremodus: spätestes Datum, um das herum innerhalb einer Woche viele Mails liegen
+  //    (einzelne Mails nennen auch künftige Termine, z. B. Rückkehr nach Verletzung – die zählen so nicht)
+  const md = emailDate(bufs);
+  if (md && (!ref || md > ref)) { ref = md; refSrc = "Posteingang"; }
   if (!ref) { ref = fs.statSync(file).mtime; refSrc = "Dateidatum"; }
   const epoch = Date.UTC(1582, 9, 14);
   const g = (i, col) => players.get(i, P[col][0]) + P[col][1];
